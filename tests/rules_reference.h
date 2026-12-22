@@ -2,7 +2,15 @@
 // Used only to cross check the engine. Squares are 0 to 63 with a1 = 0.
 // The outer ring drops after ply 24, which is Black's 12th move.
 #pragma once
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <string>
+#include <vector>
 using namespace std;
 typedef uint64_t U;
 enum { E_, P, N, B, R, Q, K };

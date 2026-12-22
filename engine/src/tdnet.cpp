@@ -6,6 +6,8 @@
 #include <fstream>
 #if defined(__AVX2__)
     #include <immintrin.h>
+#elif defined(__ARM_NEON)
+    #include <arm_neon.h>
 #endif
 
 #include "bitboard.h"
@@ -96,6 +98,28 @@ int Networks::evaluate(const Position& pos) const {
         _mm256_store_si256((__m256i*) t, acc);
         for (int x : t)
             sum += x;
+#elif defined(__ARM_NEON)
+        int32x4_t       acc  = vdupq_n_s32(0);
+        const int16x8_t zero = vdupq_n_s16(0), one = vdupq_n_s16(QA);
+        for (int i = 0; i < L1; i += 32)
+        {
+            int16x8x4_t v = vld1q_s16_x4(n.ftBias + i);
+            for (int k = 0; k < cnt; ++k)
+            {
+                const int16x8x4_t r = vld1q_s16_x4(rows[k] + i);
+                for (int q = 0; q < 4; ++q)
+                    v.val[q] = vaddq_s16(v.val[q], r.val[q]);
+            }
+            for (int q = 0; q < 4; ++q)
+            {
+                const int16x8_t c = vminq_s16(vmaxq_s16(v.val[q], zero), one);
+                const int16x8_t m = vmulq_s16(c, vld1q_s16(w + i + 8 * q));
+                acc               = vmlal_s16(acc, vget_low_s16(c), vget_low_s16(m));
+                acc               = vmlal_s16(acc, vget_high_s16(c), vget_high_s16(m));
+            }
+        }
+        sum += std::int64_t(vgetq_lane_s32(acc, 0)) + vgetq_lane_s32(acc, 1)
+             + vgetq_lane_s32(acc, 2) + vgetq_lane_s32(acc, 3);
 #else
         for (int i = 0; i < L1; ++i)
         {
