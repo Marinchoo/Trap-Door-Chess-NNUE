@@ -15,6 +15,28 @@ The engine speaks UCI, so it works in any chess interface that lets you play fre
 
 It loads `networks/trapdoor.net` by default. Use `setoption name EvalFile value <file>` for another network, or `none` for the handwritten evaluation.
 
+## Analyzer
+
+Open `analyzer/trapdoor-analyzer.html` in a browser. It is one file with the engine inside, so it needs no server and no installation. GitHub does not run HTML files, so download it first.
+
+You can play moves on the board or load a game from moves, a PGN or a FEN. It ranks the moves in every position, shows the score, the result White can expect and the likely continuation, reviews whole games, shows the opening book, and counts down to the drop. "Commentary view" enlarges everything for a broadcast. The engine also works in any program that speaks UCI, and that version searches about twice as fast.
+
+"White expects" is the average result, counting a draw as half. It was fitted to self play games of this engine, not to games between people.
+
+To rebuild the file after a change, install [Emscripten](https://emscripten.org) and run `analyzer/build.sh`.
+
+## Opening book
+
+```bash
+python3 scripts/build_book.py runs/book --positions 4000 --nodes 20000000 --jobs 8
+```
+
+This writes `analyzer/data/book.json` with the best moves in each position. You can stop it and run the same command to continue. `scripts/book_to_pgn.py` turns the book into `analyzer/opening-book.pgn`, which opens in any chess program. To check a judgement about an opening, let the engine play it out against itself:
+
+```bash
+python3 scripts/play_out.py "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1" --games 200
+```
+
 ## What is here
 
 | Folder | Contents |
@@ -23,7 +45,8 @@ It loads `networks/trapdoor.net` by default. Use `setoption name EvalFile value 
 | `trainer` | CPU trainer for the networks, no libraries needed |
 | `networks` | The current best network |
 | `tests` | A second, independent version of the rules and a program that compares the two |
-| `scripts` | The self play training loop |
+| `analyzer` | The browser analyzer and the opening book |
+| `scripts` | The self play training loop, the book builder and the opening test |
 
 ## Check the rules
 
@@ -55,4 +78,4 @@ Chess.com publishes the drop and the king rule. The project owner supplied promo
 
 ## Licence
 
-`engine` is a modified copy of Stockfish and is under GPL version 3, see `engine/Copying.txt`. Anything that includes the engine must follow the GPL. The other folders are under the MIT licence in `LICENSE`.
+`engine` is a modified copy of Stockfish and is under GPL version 3, see `engine/Copying.txt`. Anything that includes the engine must follow the GPL. `analyzer/trapdoor-analyzer.html` contains the engine, so it is under the GPL as well. The chess pieces are by Colin M.L. Burnett (GPL version 2 or later). The fonts Hanken Grotesk and IBM Plex Mono are under the SIL Open Font License. The rest is under the MIT licence in `LICENSE`.

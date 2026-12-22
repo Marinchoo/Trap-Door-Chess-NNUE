@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Analyze trap door chess positions, moves and games in the browser.">
+<title>Trap door chess analyzer</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Trap door chess analyzer</h1>
+  <div class="actions">
+    <button type="button" class="btn" id="load-toggle" aria-expanded="false" aria-controls="load">Load game</button>
+    <button type="button" class="btn" id="new">New game</button>
+    <button type="button" class="btn" id="flip">Flip board</button>
+    <button type="button" class="btn" id="cast" aria-pressed="false">Commentary view</button>
+  </div>
+</header>
+
+<form class="load" id="load" hidden>
+  <label for="load-text">Paste moves, a PGN or a FEN</label>
+  <textarea id="load-text" rows="4" spellcheck="false" placeholder="1. e4 d5 2. exd5 e5"></textarea>
+  <div class="load-row">
+    <button type="submit" class="btn btn-primary">Load</button>
+    <p id="load-error" role="alert"></p>
+  </div>
+</form>
+
+<main>
+  <section class="play" aria-label="Board">
+    <div class="board-row">
+      <div class="gauge" id="gauge" role="img"><div class="gauge-white"></div></div>
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+        <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="promote" id="promote" hidden></div>
+    <div class="steps">
+      <button type="button" class="btn" id="first" aria-label="First position">Start</button>
+      <button type="button" class="btn" id="prev">Back</button>
+      <button type="button" class="btn" id="next">Next</button>
+      <button type="button" class="btn" id="last" aria-label="Last position">End</button>
+      <button type="button" class="btn" id="return" hidden>Return to game</button>
+    </div>
+    <div class="drop" id="drop" aria-live="polite"></div>
+  </section>
+
+  <section class="think" aria-label="Analysis">
+    <div class="verdict">
+      <p class="score" id="score">0.0</p>
+      <div>
+        <p class="say" id="say" aria-live="polite">Starting the engine.</p>
+        <p class="meta" id="meta"></p>
+      </div>
+    </div>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>Best moves</h2>
+        <div class="tools">
+          <label for="count">Show</label>
+          <select id="count"><option value="3">3 moves</option><option value="5" selected>5 moves</option><option value="10">10 moves</option><option value="250">All moves</option></select>
+          <button type="button" class="btn" id="pause" aria-pressed="false">Pause</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Move</th><th scope="col" class="n">Score</th><th scope="col" class="n">White expects</th><th scope="col">Likely continuation</th></tr></thead>
+          <tbody id="lines"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sheet" id="book-sheet">
+      <div class="sheet-head"><h2>Opening book</h2><p class="meta" id="book-note"></p></div>
+      <div class="scroll"><table><thead><tr><th scope="col">Move</th><th scope="col" class="n">Score</th><th scope="col" class="n">White expects</th><th scope="col" class="n">Depth</th></tr></thead><tbody id="book"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="record" aria-label="Game">
+    <div class="sheet">
+      <div class="sheet-head"><h2>Game</h2><button type="button" class="btn" id="review">Review all moves</button></div>
+      <svg id="graph" class="graph" viewBox="0 0 320 90" preserveAspectRatio="none" role="img" aria-label="Expected score by move"></svg>
+      <ol class="moves" id="moves"></ol>
+      <p class="meta" id="moves-note"></p>
+    </div>
+    <div class="sheet" id="study-sheet">
+      <div class="sheet-head"><h2>Lines to know</h2></div>
+      <ul class="study" id="study"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Unofficial. Not made or endorsed by Chess.com. The engine is based on Stockfish and is under GPL version 3, with its source in this repository. Pieces by Colin M.L. Burnett.</p>
+</footer>
+<script id="engine-source">/*ENGINE*/</script>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

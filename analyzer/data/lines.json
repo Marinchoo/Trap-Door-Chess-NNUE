@@ -1,0 +1,47 @@
+[
+ {
+  "title": "Castling in the Italian Game",
+  "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1",
+  "note": "White's king is still on the ring. In 200 engine games from here Black won all 200."
+ },
+ {
+  "title": "Castling in the Ruy Lopez",
+  "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1",
+  "note": "Theory in normal chess. In 200 engine games from here Black won all 200."
+ },
+ {
+  "title": "Castling in the Berlin Defence",
+  "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1",
+  "note": "In 200 engine games from here Black won all 200."
+ },
+ {
+  "title": "The Sicilian Defence",
+  "moves": "e2e4 c7c5",
+  "note": "White won 193 of 200 engine games. Black won 1."
+ },
+ {
+  "title": "The Caro-Kann Defence",
+  "moves": "e2e4 c7c6",
+  "note": "White won 193 of 200 engine games. Black won 1."
+ },
+ {
+  "title": "The French Defence",
+  "moves": "e2e4 e7e6",
+  "note": "White won 185 of 200 engine games. Black won 7."
+ },
+ {
+  "title": "The Orangutan, 1. b4",
+  "moves": "b2b4",
+  "note": "Black won 199 of 200 engine games."
+ },
+ {
+  "title": "The best answer to 1. e4",
+  "moves": "e2e4 d7d5",
+  "note": "The Scandinavian holds best. In 200 engine games White won 89, 79 were drawn and Black won 32."
+ },
+ {
+  "title": "The Queen's Gambit",
+  "moves": "d2d4 d7d5 c2c4",
+  "note": "Black answers 2... e5 and won 145 of 200 engine games. White won 26."
+ }
+]

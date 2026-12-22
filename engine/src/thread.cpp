@@ -43,8 +43,15 @@ Thread::Thread(Search::SharedState&                    sharedState,
                size_t                                  n,
                OptionalThreadToNumaNodeBinder          binder) :
     idx(n),
-    nthreads(sharedState.options["Threads"]),
-    stdThread(&Thread::idle_loop, this) {
+    nthreads(sharedState.options["Threads"])
+#ifndef TD_SINGLE_THREAD
+    ,
+    stdThread(&Thread::idle_loop, this)
+#endif
+{
+#ifdef TD_SINGLE_THREAD
+    searching = false;
+#endif
 
     wait_for_search_finished();
 
@@ -67,9 +74,11 @@ Thread::~Thread() {
 
     assert(!searching);
 
+#ifndef TD_SINGLE_THREAD
     exit = true;
     start_searching();
     stdThread.join();
+#endif
 }
 
 // Wakes up the thread that will start the search
@@ -86,13 +95,21 @@ void Thread::clear_worker() {
 
 // Blocks on the condition variable until the thread has finished searching
 void Thread::wait_for_search_finished() {
+#ifdef TD_SINGLE_THREAD
+    return;
+#endif
 
     std::unique_lock<std::mutex> lk(mutex);
     cv.wait(lk, [&] { return !searching; });
 }
 
 // Launching a function in the thread
+// Without threads, as in the browser build, it runs right here.
 void Thread::run_custom_job(std::function<void()> f) {
+#ifdef TD_SINGLE_THREAD
+    f();
+    return;
+#endif
     {
         std::unique_lock<std::mutex> lk(mutex);
         cv.wait(lk, [&] { return !searching; });

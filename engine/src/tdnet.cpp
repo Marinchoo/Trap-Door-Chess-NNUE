@@ -8,6 +8,8 @@
     #include <immintrin.h>
 #elif defined(__ARM_NEON)
     #include <arm_neon.h>
+#elif defined(__wasm_simd128__)
+    #include <wasm_simd128.h>
 #endif
 
 #include "bitboard.h"
@@ -120,6 +122,26 @@ int Networks::evaluate(const Position& pos) const {
         }
         sum += std::int64_t(vgetq_lane_s32(acc, 0)) + vgetq_lane_s32(acc, 1)
              + vgetq_lane_s32(acc, 2) + vgetq_lane_s32(acc, 3);
+#elif defined(__wasm_simd128__)
+        v128_t       acc  = wasm_i32x4_splat(0);
+        const v128_t zero = wasm_i16x8_splat(0), one = wasm_i16x8_splat(QA);
+        for (int i = 0; i < L1; i += 32)
+        {
+            v128_t v[4];
+            for (int q = 0; q < 4; ++q)
+                v[q] = wasm_v128_load(n.ftBias + i + 8 * q);
+            for (int k = 0; k < cnt; ++k)
+                for (int q = 0; q < 4; ++q)
+                    v[q] = wasm_i16x8_add(v[q], wasm_v128_load(rows[k] + i + 8 * q));
+            for (int q = 0; q < 4; ++q)
+            {
+                const v128_t c = wasm_i16x8_min(wasm_i16x8_max(v[q], zero), one);
+                const v128_t m = wasm_i16x8_mul(c, wasm_v128_load(w + i + 8 * q));
+                acc            = wasm_i32x4_add(acc, wasm_i32x4_dot_i16x8(c, m));
+            }
+        }
+        sum += std::int64_t(wasm_i32x4_extract_lane(acc, 0)) + wasm_i32x4_extract_lane(acc, 1)
+             + wasm_i32x4_extract_lane(acc, 2) + wasm_i32x4_extract_lane(acc, 3);
 #else
         for (int i = 0; i < L1; ++i)
         {

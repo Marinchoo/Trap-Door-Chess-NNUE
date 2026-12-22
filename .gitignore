@@ -7,3 +7,4 @@ runs/
 tests/check_rules
 *.state
 *.tmp
+__pycache__/

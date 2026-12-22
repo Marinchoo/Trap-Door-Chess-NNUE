@@ -87,6 +87,25 @@ void UCIEngine::init_search_update_listeners() {
     engine.set_on_verify_networks([](const auto& s) { print_info_string(s); });
 }
 
+// Runs one command, for builds that have no standard input
+void UCIEngine::execute(const std::string& cmd) {
+    std::istringstream is(cmd);
+    std::string        token;
+    is >> std::skipws >> token;
+    if (token == "position")
+        position(is);
+    else if (token == "setoption")
+        setoption(is);
+    else if (token == "go")
+        go(is);
+    else if (token == "ucinewgame")
+        engine.search_clear();
+    else if (token == "d")
+        sync_cout << engine.visualize() << sync_endl;
+    else if (token == "eval")
+        engine.trace_eval();
+}
+
 void UCIEngine::loop() {
     std::string token, cmd;
 
@@ -500,26 +519,29 @@ struct WinRateParams {
     double b;
 };
 
+// Fitted on 343,000 trap door self play positions of the generation 7 network
+// at 1,000 nodes per move. The shape changes with the ply, not the material.
 WinRateParams win_rate_params(const Position& pos) {
 
-    int material = pos.count<PAWN>() + 3 * pos.count<KNIGHT>() + 3 * pos.count<BISHOP>()
-                 + 5 * pos.count<ROOK>() + 9 * pos.count<QUEEN>();
+    struct Knot {
+        int    ply;
+        double a, b;
+    };
+    static constexpr Knot before[] = {{4, 194, 351}, {10, 196, 358}, {14, 200, 372},
+                                      {18, 218, 372}, {22, 294, 337}};
+    static constexpr Knot after[]  = {{27, 290, 284}, {35, 330, 257}, {45, 370, 211},
+                                      {60, 440, 191}, {85, 480, 148}, {130, 500, 122}};
 
-    // The fitted model only uses data for material counts in [17, 78], and is anchored at count 58.
-    double m = std::clamp(material, 17, 78) / 58.0;
-
-    // Return a = p_a(material) and b = p_b(material), see github.com/official-stockfish/WDL_model
-    constexpr double as[] = {-13.50030198, 40.92780883, -36.82753545, 386.83004070};
-    constexpr double bs[] = {96.53354896, -165.79058388, 90.89679019, 49.29561889};
-
-    double a = (((as[0] * m + as[1]) * m + as[2]) * m) + as[3];
-    double b = (((bs[0] * m + bs[1]) * m + bs[2]) * m) + bs[3];
-
-    return {a, b};
+    const Knot* k   = pos.dropped() ? after : before;
+    const Knot* end = pos.dropped() ? std::end(after) : std::end(before);
+    const int   ply = std::clamp(pos.game_ply(), k->ply, (end - 1)->ply);
+    while (k + 2 < end && ply > k[1].ply)
+        ++k;
+    const double t = double(ply - k[0].ply) / (k[1].ply - k[0].ply);
+    return {k[0].a + t * (k[1].a - k[0].a), k[0].b + t * (k[1].b - k[0].b)};
 }
 
 // The win rate model is 1 / (1 + exp((a - eval) / b)), where a = p_a(material) and b = p_b(material).
-// It fits the LTC fishtest statistics rather accurately.
 int win_rate_model(Value v, const Position& pos) {
 
     auto [a, b] = win_rate_params(pos);
@@ -555,9 +577,7 @@ int UCIEngine::to_cp(Value v, const Position& pos) {
     // (log(1/L - 1) - log(1/W - 1)) / (log(1/L - 1) + log(1/W - 1)).
     // Based on our win_rate_model, this simply yields v / a.
 
-    auto [a, b] = win_rate_params(pos);
-
-    (void) a;
+    (void) pos;
     return std::round(100.0 * int(v) / PawnValue);
 }
 
