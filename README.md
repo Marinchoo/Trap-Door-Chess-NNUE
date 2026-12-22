@@ -7,7 +7,7 @@ Trap door chess is normal chess until Black's 12th move. Then ranks 1 and 8 and 
 
 ```bash
 cd engine/src
-make -j build ARCH=native
+make -j4 build ARCH=native
 ./stockfish
 ```
 
@@ -35,10 +35,13 @@ engine/src/stockfish randomgames 1000 1 | tests/check_rules
 ## Train
 
 ```bash
-scripts/train_loop.sh 0 5 650000 1000
+nohup scripts/train_loop.sh 6 7 > /dev/null 2>&1 &
+tail -f runs/loop.log
 ```
 
-This runs generations 0 to 5 with 650,000 positions per CPU core and 1,000 nodes per move. No GPU is needed.
+This runs generations 6 and 7 on macOS or Linux, starting from `networks/trapdoor.net`. Each one plays 100 million positions at 1,000 nodes per move, trains a new network and tests it in 4,000 games. No GPU is needed.
+
+You can stop it with `kill $(cat runs/lock/pid)` and run the same command later. It continues where it stopped and loses at most one unfinished file per process. It keeps two generations of data, about 6.4 GB, and stops if less than 6 GB of disk space is left. The options are listed at the top of the script.
 
 ## Rules that are assumed
 

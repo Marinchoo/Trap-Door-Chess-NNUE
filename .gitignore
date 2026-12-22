@@ -5,3 +5,5 @@ runs/
 *.bin
 *.ckpt
 tests/check_rules
+*.state
+*.tmp
