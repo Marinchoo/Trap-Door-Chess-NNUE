@@ -1,0 +1,7 @@
+engine/src/stockfish
+engine/src/*.o
+engine/src/.depend
+runs/
+*.bin
+*.ckpt
+tests/check_rules
