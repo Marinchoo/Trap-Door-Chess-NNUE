@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Trapfish · Play Trap Door Chess</title>
+<style>
+@font-face{font-family:H;src:url(analyzer/assets/hanken-grotesk-latin-500-normal.woff2)}
+*{box-sizing:border-box}body{margin:auto;padding:0 14px 24px;background:#101b20;color:#faf5e9;font:17px H,system-ui;max-width:1040px}
+header,section,nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{padding:22px 0;border-bottom:1px solid #34454a;margin-bottom:26px}strong{font:bold 32px Georgia;letter-spacing:-1px}
+a{color:#99dcca;text-underline-offset:4px}small,label{font:12px monospace;letter-spacing:1px;color:#b6c9ca}
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:34px;align-items:center}
+article{min-width:0;width:min(100%,72svh);margin:auto}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:7px;overflow:hidden;margin:12px 0;background:#243237;touch-action:manipulation}
+button,select{font:inherit;color:inherit;background:#26383f;border:0;padding:12px;border-radius:8px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.48}button:hover{filter:brightness(1.1)}
+#board button{position:relative;background:#e9e6cf;padding:0;border-radius:0;min-width:0}
+#board .dark{background:#629588}#board .edge{background:#e8c9a3}#board .dark.edge{background:#ad7960}
+#board .last{background:#e3c563}#board .picked{background:#ffae50}
+#board .gone{background:#19272c;cursor:default}
+img{width:94%;height:94%;position:absolute;inset:3%;pointer-events:none}
+.target:after{content:'';position:absolute;inset:34%;background:#193d38a8;border-radius:50%}
+.target:has(img):after{inset:2%;box-shadow:inset 0 0 0 5px #183d38aa;background:none}
+i{position:absolute;font:10px monospace;color:#112e2a;top:1px;left:2px}i.file{top:auto;bottom:0;left:auto;right:2px}
+aside{background:#19282e;border-radius:16px;padding:22px}
+h2{margin:8px 0;font:28px Georgia;color:#ffc791}p{line-height:1.42;color:#c5d3d4;margin:8px 0 18px}
+#track{display:flex;gap:4px;margin:14px 0}b{flex:1;height:5px;background:#405159;border-radius:4px}b.on{background:#ffbb7d}
+nav>*{flex:1}#new{background:#98e2c9;color:#112e29}#log{height:86px;overflow:auto;margin:14px 0;line-height:1.8;font-size:15px;word-spacing:6px;color:#bfd0d1}
+dialog{background:#19282e;color:white;border:1px solid #516567;border-radius:14px;max-width:94vw}dialog::backdrop{background:#071215ad}
+footer{display:flex;gap:20px;font-size:14px;margin-top:22px}
+@media(max-width:780px){main{display:block}body{max-width:570px}header{padding:12px 0;margin-bottom:12px}strong{font-size:26px}aside{margin-top:12px;padding:14px;display:flex;flex-direction:column}nav{order:-1;margin-bottom:14px}h2{font-size:23px;margin:4px 0}p{margin:0;font-size:15px}#log{height:34px;margin:8px 0 0}#track{margin:8px 0}#board{margin:7px 0}i{font-size:8px}}
+</style>
+<header><strong>Trapfish</strong><small>TRAP DOOR CHESS</small></header>
+<main><article><section><span id=bot>Trapfish</span><small>GEN 7 · NNUE</small></section>
+<div id=board></div><section><span id=player>You</span><span role=status id=status>Loading engine…</span></section></article>
+<aside><nav><button id=undo disabled>↶ Undo</button><button id=new disabled>New game</button></nav>
+<small id=phase>OUTER RING</small><h2 id=count>12 moves to drop</h2><div id=track></div>
+<p id=hint>After Black’s 12th move, the brown squares disappear. Move your king inside the green board before then.</p>
+<div id=log>Tap a piece, then its destination.</div></aside></main>
+<footer><a href="analyzer/trapdoor-analyzer.html">Analyze a game</a><a href="https://github.com/Marinchoo/Trap-Door-Chess-NNUE">Source &amp; license</a></footer>
+<dialog id=settings><h2>New game</h2><p>Choose your side and Trapfish’s search budget.</p>
+<select id=budget aria-label="Nodes per move"><option value=1000>Quick · 1k nodes</option><option selected value=30000>Standard · 30k nodes</option><option value=250000>Deep · 250k nodes</option></select>
+<p></p><nav><button id=white>White</button><button id=black>Black</button><button onclick="this.closest('dialog').close()">Cancel</button></nav></dialog>
+<dialog id=promotion></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const start='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+async function engine(){
+ let best
+ const m=await TrapDoor({print:s=>{if(s.startsWith('bestmove '))best=s.split(' ')[1]},preRun:[m=>m.FS.writeFile('/trapdoor.net',net)]})
+ m.ccall('td_init',null,[],[])
+ const cmd=s=>m.ccall('td_command',null,['string'],[s])
+ cmd('setoption name Hash value 16')
+ cmd('setoption name EvalFile value /trapdoor.net')
+ onmessage=({data:{moves,id,side,nodes}})=>{
+  function state(){return JSON.parse(m.ccall('td_game','string',['string','string'],[start,moves.join(' ')]))}
+  let g=state()
+  postMessage({g,id})
+  if(!g.over && moves.length%2!==side){
+   best=null
+   cmd('position fen '+start+' moves '+moves.join(' '))
+   cmd('go nodes '+nodes)
+   if(!g.legal.some(([u])=>u===best))throw Error('No legal reply')
+   moves.push(best)
+   postMessage({g:state(),id})
+  }
+ }
+ postMessage({ready:true})
+}
+let w,g,side=0,id=0,pick='',busy=true,nodes=30000
+function send(moves){
+ busy=true;pick='';$('undo').disabled=true
+ w.postMessage({moves,id:++id,side,nodes})
+}
+function fail(e){console.error(e);$('status').textContent='Engine unavailable · Reload';busy=true}
+async function boot(){
+ const res=await fetch('analyzer/trapdoor-analyzer.html')
+ const doc=new DOMParser().parseFromString(await res.text(),'text/html')
+ const net=JSON.parse(doc.getElementById('data').textContent).net
+ const url=URL.createObjectURL(new Blob([doc.getElementById('engine-source').textContent,
+ '\n;const start='+JSON.stringify(start)+',net=Uint8Array.from(atob("'+net+'"),c=>c.charCodeAt(0));('+engine+')().catch(e=>postMessage({error:String(e)}))'],{type:'text/javascript'}))
+ w=new Worker(url); w.onerror=fail
+ w.onmessage=({data:d})=>{
+  if(d.error)return fail(d.error)
+  if(d.ready){$("new").disabled=false;URL.revokeObjectURL(url);send([]);return}
+  if(d.id!==id)return
+  g=d.g;busy=!g.over&&g.plies.length%2!==side;render()
+ }
+}
+function tap(s){
+ if(busy||g.over)return
+ const hits=g.legal.filter(([u])=>u.slice(0,4)===pick+s)
+ if(hits.length===1)return send([...moves(),hits[0][0]])
+ if(hits.length){
+  const dlg=$('promotion');dlg.replaceChildren()
+  for(const [u] of hits){const btn=document.createElement('button');btn.textContent={q:'Queen',r:'Rook',n:'Knight',b:'Bishop'}[u[4]];btn.onclick=()=>{dlg.close();send([...moves(),u])};dlg.append(btn)}
+  dlg.showModal();return
+ }
+ pick=pick!==s&&g.legal.some(([u])=>u.startsWith(s))?s:''
+ render()
+}
+const moves=()=>g.plies.map(p=>p.uci)
+const hint=$('hint').textContent
+function render(){
+ const n=g.plies.length,last=g.plies.at(-1),fen=last?.fen||start
+ const pieces=fen.split(' ')[0].replaceAll('/','').replace(/[1-8]/g,c=>' '.repeat(+c))
+ const board=$('board');board.replaceChildren()
+ for(let j=0;j<64;j++){
+  const k=side?63-j:j,x=k%8,y=k>>3,f='abcdefgh'[x],r=8-y,s=f+r,c=pieces[k],edge=x===0||x===7||y===0||y===7
+  const b=document.createElement('button')
+  b.className=[(x+y)%2?'dark':'',edge?(n>=24?'gone':'edge'):'',last?.uci.includes(s)?'last':'',pick===s?'picked':'',pick&&g.legal.some(([u])=>u.startsWith(pick+s))?'target':''].join(' ')
+  board.append(b);b.dataset.square=s
+  if(edge&&n>=24){b.disabled=true;continue}
+  b.onclick=()=>tap(s)
+  b.setAttribute('aria-label',s+(c===' '?'':' '+(c===c.toUpperCase()?'White ':'Black ')+({p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'})[c.toLowerCase()]))
+  b.innerHTML=(c===' '?'':'<img alt="" src="analyzer/assets/'+(c===c.toUpperCase()?'w':'b')+c.toUpperCase()+'.svg">')+(j%8?'':'<i>'+r+'</i>')+(j<56?'':'<i class=file>'+f+'</i>')
+ }
+ $('bot').textContent='Trapfish · '+(side?'White':'Black')
+ $('player').textContent='You · '+(side?'Black':'White')
+ $('status').textContent=g.over?({mate:'Checkmate',drop:'Ring fell',draw:'Draw',stalemate:'Stalemate'}[g.over]+' · '+g.result):busy?'Thinking…':last?.san.includes('+')?'Check · Your move':'Your move'
+ $('undo').disabled=busy||n<=side
+ $('count').textContent=n>=24?'The ring has fallen':n===23?'Drop after this move':(12-Math.floor(n/2))+(n>=22?' move':' moves')+' to drop'
+ $('track').innerHTML=Array.from({length:12},(_,i)=>'<b class="'+(n>=2*i+2?'on':'')+'"></b>').join('')
+ $('hint').textContent=n>=24?'Play continues on the inner 6 × 6 board.':hint
+ $('log').textContent=g.plies.map((p,i)=>(i%2?'':(1+i/2)+'. ')+p.san).join(' ')||'Tap a piece, then its destination.'
+ $('log').scrollTop=$('log').scrollHeight
+}
+$('new').onclick=()=>$('settings').showModal()
+for(const [i,color] of ['white','black'].entries())$(color).onclick=()=>{
+ $('settings').close();side=i;nodes=+$('budget').value
+ if(w&&g)send([])
+}
+$('undo').onclick=()=>send(moves().slice(0,g.plies.length-(g.plies.length%2===side?2:1)))
+g={plies:[],legal:[]};render();$('status').textContent='Loading engine…'
+boot().catch(fail)
+</script></html>
